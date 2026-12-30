@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <!-- iOS / PWA / unsigned IPA kompatibilis meta tagek -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Nexora">
+    <meta name="theme-color" content="#000000">
+    <meta name="format-detection" content="telephone=no">
+    <title>Nexora — Nexora Technologies</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter tipográfia -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        // Szigorúan monokróm (fekete-fehér-szürke) paletta
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        nx: {
+                            black: '#000000',
+                            base: '#0a0a0a',
+                            card: '#111111',
+                            elevated: '#1a1a1a',
+                            surface: '#242424',
+                            muted: '#666666',
+                            light: '#888888',
+                            offwhite: '#d4d4d4',
+                            white: '#ffffff',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #000000;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior-y: none;
+        }
+
+        /* Asztali nézetben iPhone-keret, mobilon teljes képernyő */
+        .app-shell {
+            width: 100%;
+            height: 100dvh;
+            background-color: #000000;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @media (min-width: 520px) {
+            body {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 100vh;
+                background-color: #0a0a0a;
+                background-image: radial-gradient(circle at 50% 0%, #1a1a1a 0%, #000000 70%);
+                padding: 20px;
+            }
+            .app-shell {
+                width: 410px;
+                height: min(860px, 94dvh);
+                border-radius: 48px;
+                border: 8px solid #1a1a1a;
+                box-shadow: 0 0 0 1px #242424, 0 32px 84px rgba(0, 0, 0, 0.92);
+            }
+            .dynamic-island {
+                display: flex !important;
+            }
+        }
+
+        .safe-top {
+            padding-top: max(env(safe-area-inset-top), 14px);
+        }
+        .safe-bottom {
+            padding-bottom: max(env(safe-area-inset-bottom), 10px);
+        }
+
+        .app-scroll {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: calc(104px + env(safe-area-inset-bottom));
+        }
+        .app-scroll::-webkit-scrollbar {
+            width: 0;
+            display: none;
+        }
+
+        .tab-view {
+            animation: tabFade 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes tabFade {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sheet-overlay {
+            animation: fadeOverlay 0.2s ease-out forwards;
+        }
+        .sheet-panel {
+            animation: slideUpSheet 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes fadeOverlay {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUpSheet {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .toast-in {
+            animation: toastSlide 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes toastSlide {
+            from { opacity: 0; transform: translate(-50%, -14px) scale(0.95); }
+            to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+
+        .pressable {
+            transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease;
+        }
+        .pressable:active {
+            transform: scale(0.975);
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-shell">
+
+        <!-- Dynamic Island (csak asztali előnézetben) -->
+        <div class="dynamic-island hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-50 w-28 h-7 bg-nx-black rounded-full items-center justify-end pr-2.5 border border-nx-elevated pointer-events-none">
+            <div class="w-2.5 h-2.5 rounded-full bg-nx-card border border-nx-surface"></div>
+        </div>
+
+        <!-- Felső fejléc -->
+        <header class="safe-top sticky top-0 z-30 bg-nx-black/90 backdrop-blur-xl border-b border-nx-surface px-5 pb-3">
+            <div class="flex items-center justify-between pt-1 sm:pt-6">
+                <button onclick="switchTab('home')" class="flex items-center gap-2.5 pressable focus:outline-none">
+                    <div class="w-8 h-8 rounded-xl bg-nx-white flex items-center justify-center">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                            <path d="M5 19V5L13 13V5" stroke="#000000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M11 19V11L19 19V5" stroke="#000000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div class="text-left">
+                        <div class="text-[15px] font-bold tracking-tight text-nx-white leading-none">Nexora</div>
+                        <div class="text-[9px] font-medium tracking-[0.2em] uppercase text-nx-light mt-0.5">Technologies</div>
+                    </div>
+                </button>
+
+                <button onclick="openOrdersSheet()" class="px-3 py-1.5 rounded-full bg-nx-elevated border border-nx-surface text-[11px] font-semibold text-nx-offwhite flex items-center gap-1.5 pressable">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    <span>Rendeléseim</span>
+                    <span id="header-orders-count" class="px-1.5 py-0.2 rounded-full bg-nx-white text-nx-black text-[10px] font-bold">0</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Görgethető fő tartalom -->
+        <main id="app-scroll-container" class="app-scroll px-4 pt-5">
+
+            <!-- ============================================== -->
+            <!-- 1. FŐOLDAL                                     -->
+            <!-- ============================================== -->
+            <section id="tab-home" class="tab-view space-y-5">
+
+                <!-- Köszöntő / Hero kártya -->
+                <div class="rounded-2xl bg-nx-card border border-nx-surface p-6 space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-nx-elevated border border-nx-surface flex items-center justify-center">
+                        <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+                            <rect x="2" y="2" width="28" height="28" rx="8" stroke="#666666" stroke-width="1.2"/>
+                            <path d="M9 22V10L16 17L23 10V22" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="16" cy="23" r="1.4" fill="#d4d4d4"/>
+                        </svg>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="text-[11px] font-semibold uppercase tracking-[0.16em] text-nx-light">Üdvözlünk</div>
+                        <h1 class="text-[22px] font-bold tracking-tight text-nx-white leading-tight">
+                            Nexora Technologies
+                        </h1>
+                        <p class="text-[13px] text-nx-offwhite leading-relaxed">
+                            Egyedi digitális megoldások, web- és mobilfejlesztés, automatizálás és VIP előfizetések egy letisztult felületen.
+                        </p>
+                    </div>
+                    <div class="flex gap-2.5 pt-1">
+                        <button onclick="switchTab('services')" class="flex-1 py-2.5 px-4 rounded-xl bg-nx-white text-nx-black text-[13px] font-semibold pressable">
+                            Szolgáltatások
+                        </button>
+                        <button onclick="switchTab('vip')" class="flex-1 py-2.5 px-4 rounded-xl bg-nx-elevated border border-nx-surface text-nx-white text-[13px] font-semibold pressable">
+                            VIP csomagok
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Közlemények / Hírfolyam -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-nx-muted">Hírek és közlemények</span>
+                        <span class="text-[10px] text-nx-light">Friss</span>
+                    </div>
+                    <div id="announcements-list" class="space-y-2.5"></div>
+                </div>
+
+                <!-- Statisztikák -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="rounded-2xl bg-nx-card border border-nx-surface p-3.5 text-center">
+                        <div id="stat-services" class="text-lg font-bold text-nx-white">14</div>
+                        <div class="text-[10px] font-medium text-nx-light mt-0.5">Szolgáltatás</div>
+                    </div>
+                    <div class="rounded-2xl bg-nx-card border border-nx-surface p-3.5 text-center">
+                        <div id="stat-vip" class="text-lg font-bold text-nx-white">3</div>
+                        <div class="text-[10px] font-medium text-nx-light mt-0.5">VIP csomag</div>
+                    </div>
+                    <div class="rounded-2xl bg-nx-card border border-nx-surface p-3.5 text-center">
+                        <div id="stat-orders" class="text-lg font-bold text-nx-white">0</div>
+                        <div class="text-[10px] font-medium text-nx-light mt-0.5">Rendelés</div>
+                    </div>
+                </div>
+
+                <!-- Gyors navigációs kártyák -->
+                <div class="space-y-3">
+                    <div class="px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-nx-muted">Gyors hozzáférés</div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="switchTab('services')" class="text-left rounded-2xl bg-nx-card border border-nx-surface p-4 flex flex-col gap-3 pressable">
+                            <div class="w-10 h-10 rounded-xl bg-nx-elevated border border-nx-surface flex items-center justify-center text-nx-white">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                            </div>
+                            <div>
+                                <div class="text-[14px] font-semibold text-nx-white">Szolgáltatások</div>
+                                <div class="text-[11px] text-nx-light mt-0.5">14 elérhető megoldás</div>
+                            </div>
+                        </button>
+
+                        <button onclick="switchTab('vip')" class="text-left rounded-2xl bg-nx-card border border-nx-surface p-4 flex flex-col gap-3 pressable">
+                            <div class="w-10 h-10 rounded-xl bg-nx-elevated border border-nx-surface flex items-center justify-center text-nx-white">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+                            </div>
+                            <div>
+                                <div class="text-[14px] font-semibold text-nx-white">VIP csomagok</div>
+                                <div class="text-[11px] text-nx-light mt-0.5">Akár 60% kedvezmény</div>
+                            </div>
+                        </button>
+
+                        <button onclick="switchTab('cart')" class="text-left rounded-2xl bg-nx-card border border-nx-surface p-4 flex flex-col gap-3 pressable">
+                            <div class="w-10 h-10 rounded-xl bg-nx-elevated border border-nx-surface flex items-center justify-center text-nx-white">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                            </div>
+                            <div>
+                                <div class="text-[14px] font-semibold text-nx-white">Kosár</div>
+                                <div id="home-cart-sub" class="text-[11px] text-nx-light mt-0.5">Üres kosár</div>
+                            </div>
+                        </button>
+
+                        <button onclick="openOrdersSheet()" class="text-left rounded-2xl bg-nx-card border border-nx-surface p-4 flex flex-col gap-3 pressable">
+                            <div class="w-10 h-10 rounded-xl bg-nx-elevated border border-nx-surface flex items-center justify-center text-nx-white">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            </div>
+                            <div>
+                                <div class="text-[14px] font-semibold text-nx-white">Megrendeléseim</div>
+                                <div class="text-[11px] text-nx-light mt-0.5">Korábbi rendelések</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================== -->
+            <!-- 2. SZOLGÁLTATÁSOK                              -->
+            <!-- ============================================== -->
+            <section id="tab-services" class="tab-view hidden space-y-4">
+                <div class="px-1">
+                    <h2 class="text-[20px] font-bold tracking-tight text-nx-white">Szolgáltatások</h2>
+                    <p class="text-[12.5px] text-nx-light mt-0.5">Válassz a kínálatból, és tedd a tételeket a kosaradba.</p>
+                </div>
+
+                <!-- Keresőmező -->
+                <div class="relative">
+                    <svg class="w-4 h-4 text-nx-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input
+                        id="service-search"
+                        type="search"
+                        oninput="renderServices()"
+                        placeholder="Keresés szolgáltatások között..."
+                        class="w-full pl-10 pr-4 py-3 rounded-2xl bg-nx-card border border-nx-surface text-[13.5px] text-nx-white placeholder-nx-muted focus:outline-none focus:border-nx-offwhite"
+                    >
+                </div>
+
+                <div id="services-list" class="space-y-3"></div>
+            </section>
+
+            <!-- ============================================== -->
+            <!-- 3. VIP CSOMAGOK                                -->
+            <!-- ============================================== -->
+            <section id="tab-vip" class="tab-view hidden space-y-4">
+                <div class="px-1">
+                    <h2 class="text-[20px] font-bold tracking-tight text-nx-white">VIP csomagok</h2>
+                    <p class="text-[12.5px] text-nx-light mt-0.5">Kedvezmények, egyedi rangok és kiemelt támogatás.</p>
+                </div>
+
+                <div id="vip-list" class="space-y-4"></div>
+            </section>
+
+            <!-- ============================================== -->
+            <!-- 4. KOSÁR ÉS MEGRENDELÉS                        -->
+            <!-- ============================================== -->
+            <section id="tab-cart" class="tab-view hidden space-y-5">
+                <div class="px-1 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-[20px] font-bold tracking-tight text-nx-white">Kosár</h2>
+                        <p class="text-[12.5px] text-nx-light mt-0.5">Fizetési mód: banki átutalás</p>
+                    </div>
+                    <button id="clear-cart-btn" onclick="clearCart()" class="hidden px-3 py-1.5 rounded-xl bg-nx-elevated border border-nx-surface text-[11.5px] font-medium text-nx-offwhite pressable">
+                        Ürítés
+                    </button>
+                </div>
+
+                <!-- Kosár tételek -->
+                <div id="cart-items" class="space-y-3"></div>
+
+                <!-- Megrendelési űrlap -->
+                <div id="checkout-card" class="hidden rounded-2xl bg-nx-card border border-nx-surface p-4 space-y-3.5">
+                    <div class="text-[12px] font-semibold uppercase tracking-[0.12em] text-nx-light">Megrendelési adatok</div>
+
+                    <div class="space-y-1">
+                        <label class="block text-[11px] text-nx-light">Teljes név *</label>
+                        <input id="order-name" type="text" placeholder="Pl. Kovács Anna" class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[13.5px] text-nx-white placeholder-nx-muted focus:outline-none focus:border-nx-offwhite">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-[11px] text-nx-light">E-mail cím *</label>
+                        <input id="order-email" type="email" placeholder="pelda@email.hu" class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[13.5px] text-nx-white placeholder-nx-muted focus:outline-none focus:border-nx-offwhite">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-[11px] text-nx-light">Megjegyzés (opcionális)</label>
+                        <textarea id="order-note" rows="2" placeholder="Projekt részletek, Discord név, határidő..." class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[13.5px] text-nx-white placeholder-nx-muted focus:outline-none focus:border-nx-offwhite resize-none"></textarea>
+                    </div>
+
+                    <div class="rounded-xl bg-nx-base border border-nx-surface p-3 flex items-center justify-between text-[12.5px]">
+                        <span class="text-nx-light">Fizetési mód</span>
+                        <span class="font-semibold text-nx-white">Banki átutalás</span>
+                    </div>
+
+                    <div class="pt-1 flex items-center justify-between border-t border-nx-surface">
+                        <span class="text-[13px] text-nx-light">Fizetendő összesen</span>
+                        <span id="cart-total" class="text-[18px] font-bold text-nx-white">0 Ft</span>
+                    </div>
+
+                    <button onclick="finalizeOrder()" class="w-full py-3.5 rounded-2xl bg-nx-white text-nx-black text-[14px] font-bold pressable">
+                        Rendelés véglegesítése
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Alsó Tab Bar (4 fül) -->
+        <nav class="safe-bottom fixed sm:absolute bottom-0 inset-x-0 z-30 bg-nx-black/92 backdrop-blur-xl border-t border-nx-surface px-2 pt-2">
+            <div class="grid grid-cols-4 gap-1">
+                <button id="nav-home" onclick="switchTab('home')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-nx-white pressable">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">Főoldal</span>
+                </button>
+
+                <button id="nav-services" onclick="switchTab('services')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-nx-muted pressable">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">Szolgáltatások</span>
+                </button>
+
+                <button id="nav-vip" onclick="switchTab('vip')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-nx-muted pressable">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">VIP</span>
+                </button>
+
+                <button id="nav-cart" onclick="switchTab('cart')" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-nx-muted pressable">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">Kosár</span>
+                    <span id="cart-badge" class="hidden absolute top-0.5 right-4 min-w-[17px] h-[17px] px-1 rounded-full bg-nx-white text-nx-black text-[10px] font-bold flex items-center justify-center">0</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Toast értesítés -->
+        <div id="toast" class="hidden fixed sm:absolute top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-nx-white text-nx-black text-[12.5px] font-semibold shadow-2xl toast-in whitespace-nowrap"></div>
+
+        <!-- Bottom Sheet: Átutalási adatok (csak rendelés véglegesítése után vagy Megrendeléseim-ből) -->
+        <div id="transfer-sheet" class="hidden fixed sm:absolute inset-0 z-50 sheet-overlay bg-black/80 backdrop-blur-sm flex items-end">
+            <div class="sheet-panel w-full max-h-[88dvh] overflow-y-auto rounded-t-[28px] bg-nx-card border-t border-nx-surface p-5 safe-bottom space-y-4">
+                <div class="w-10 h-1 rounded-full bg-nx-surface mx-auto"></div>
+
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-nx-light">Rendelés visszaigazolás</div>
+                        <h3 class="text-[19px] font-bold text-nx-white mt-0.5">Banki átutalási adatok</h3>
+                        <p id="transfer-order-meta" class="text-[12px] text-nx-offwhite mt-1"></p>
+                    </div>
+                    <button onclick="closeTransferSheet()" class="w-8 h-8 rounded-full bg-nx-elevated border border-nx-surface text-nx-white flex items-center justify-center pressable">✕</button>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="rounded-2xl bg-nx-elevated border border-nx-surface p-3.5 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-[10px] uppercase tracking-wider text-nx-light">Account holder</div>
+                            <div id="tr-holder" class="text-[13.5px] font-semibold text-nx-white truncate">Bercel Monhalt</div>
+                        </div>
+                        <button onclick="copyValue('Bercel Monhalt', 'Számlatulajdonos')" class="px-3 py-1.5 rounded-xl bg-nx-white text-nx-black text-[11px] font-bold shrink-0 pressable">Másolás</button>
+                    </div>
+
+                    <div class="rounded-2xl bg-nx-elevated border border-nx-surface p-3.5 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-[10px] uppercase tracking-wider text-nx-light">Bank</div>
+                            <div id="tr-bank" class="text-[13.5px] font-semibold text-nx-white truncate">OTP Bank</div>
+                        </div>
+                        <button onclick="copyValue('OTP Bank', 'Bank')" class="px-3 py-1.5 rounded-xl bg-nx-white text-nx-black text-[11px] font-bold shrink-0 pressable">Másolás</button>
+                    </div>
+
+                    <div class="rounded-2xl bg-nx-elevated border border-nx-surface p-3.5 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-[10px] uppercase tracking-wider text-nx-light">Account number</div>
+                            <div id="tr-account" class="text-[13.5px] font-semibold text-nx-white truncate">11773425-07310300</div>
+                        </div>
+                        <button onclick="copyValue('11773425-07310300', 'Számlaszám')" class="px-3 py-1.5 rounded-xl bg-nx-white text-nx-black text-[11px] font-bold shrink-0 pressable">Másolás</button>
+                    </div>
+
+                    <div class="rounded-2xl bg-nx-elevated border border-nx-surface p-3.5 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-[10px] uppercase tracking-wider text-nx-light">IBAN</div>
+                            <div id="tr-iban" class="text-[12.5px] font-semibold text-nx-white break-all">HU96117734250731030000000000</div>
+                        </div>
+                        <button onclick="copyValue('HU96117734250731030000000000', 'IBAN')" class="px-3 py-1.5 rounded-xl bg-nx-white text-nx-black text-[11px] font-bold shrink-0 pressable">Másolás</button>
+                    </div>
+
+                    <div class="rounded-2xl bg-nx-base border border-nx-surface p-3.5 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-[10px] uppercase tracking-wider text-nx-light">Közlemény (Rendelésszám)</div>
+                            <div id="tr-ref" class="text-[13.5px] font-bold text-nx-white truncate"></div>
+                        </div>
+                        <button onclick="copyRef()" class="px-3 py-1.5 rounded-xl bg-nx-elevated border border-nx-surface text-nx-white text-[11px] font-semibold shrink-0 pressable">Másolás</button>
+                    </div>
+                </div>
+
+                <button onclick="closeTransferSheet()" class="w-full py-3.5 rounded-2xl bg-nx-white text-nx-black text-[14px] font-bold pressable">
+                    Rendben
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Sheet: Megrendeléseim -->
+        <div id="orders-sheet" class="hidden fixed sm:absolute inset-0 z-50 sheet-overlay bg-black/80 backdrop-blur-sm flex items-end">
+            <div class="sheet-panel w-full max-h-[85dvh] overflow-y-auto rounded-t-[28px] bg-nx-card border-t border-nx-surface p-5 safe-bottom space-y-4">
+                <div class="w-10 h-1 rounded-full bg-nx-surface mx-auto"></div>
+
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-[18px] font-bold text-nx-white">Megrendeléseim</h3>
+                        <p class="text-[12px] text-nx-light">Ezen az eszközön rögzített rendelések</p>
+                    </div>
+                    <button onclick="closeOrdersSheet()" class="w-8 h-8 rounded-full bg-nx-elevated border border-nx-surface text-nx-white flex items-center justify-center pressable">✕</button>
+                </div>
+
+                <div id="orders-list" class="space-y-3"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // =====================================================================
+        // KONSTANSOK ÉS ALAPÉRTELMEZETT ADATOK
+        // =====================================================================
+        const STORAGE_KEYS = {
+            announcements: 'nexora_public_announcements_v1',
+            services: 'nexora_public_services_v1',
+            vip: 'nexora_public_vip_v1',
+            orders: 'nexora_customer_orders_v1',
+            webhook: 'nexora_public_notify_webhook_v1',
+        };
+
+        const BANK_DETAILS = {
+            holder: 'Bercel Monhalt',
+            bank: 'OTP Bank',
+            accountNumber: '11773425-07310300',
+            iban: 'HU96117734250731030000000000',
+        };
+
+        const DEFAULT_ANNOUNCEMENTS = [
+            {
+                id: 'ann-1',
+                title: 'Banki átutalásos rendelés',
+                body: 'A megrendelés véglegesítése után azonnal megkapod az OTP Bank utalási adatait és a közleményhez szükséges azonosítót.',
+            },
+            {
+                id: 'ann-2',
+                title: 'VIP csomagok akár 60% kedvezménnyel',
+                body: 'Válaszd a PREMIUM, VIP vagy VIP + csomagot egyedi rangokért és kiemelt ügyintézésért.',
+            },
+        ];
+
+        const DEFAULT_SERVICES = [
+            { id: 'srv-web', name: 'Weboldalkészítés', price: 29990, unit: 'Ft', desc: 'Modern, egyedi és reszponzív weboldalak készítése.', icon: 'globe' },
+            { id: 'srv-shop', name: 'Webshop fejlesztés', price: 35900, unit: 'Ft', desc: 'Online áruházak és értékesítési rendszerek kialakítása.', icon: 'bag' },
+            { id: 'srv-dc-srv', name: 'Discord szerver készítés', price: 11990, unit: 'Ft', desc: 'Professzionális szerverek, rangok, csatornák és jogosultságok beállítása.', icon: 'layers' },
+            { id: 'srv-dc-bot', name: 'Discord bot fejlesztés', price: 21990, unit: 'Ft', desc: 'Egyedi botok, ticket rendszerek és automatizált funkciók készítése.', icon: 'cpu' },
+            { id: 'srv-video', name: 'Videószerkesztés', price: 1700, unit: 'Ft/Video', desc: 'Promóciós videók, reklámok, TikTok-, YouTube- és Discord-tartalmak szerkesztése.', icon: 'film' },
+            { id: 'srv-gfx', name: 'Grafikai tervezés', price: 6900, unit: 'Ft', desc: 'Logók, bannerek, profilképek és egyedi arculati elemek készítése.', icon: 'pen' },
+            { id: 'srv-auto', name: 'Automatizálás', price: 8990, unit: 'Ft', desc: 'Digitális folyamatok és ismétlődő feladatok automatizálása.', icon: 'zap' },
+            { id: 'srv-maint', name: 'Weboldal-karbantartás', price: 9990, unit: 'Ft', desc: 'Meglévő weboldalak frissítése, javítása és kezelése.', icon: 'wrench' },
+            { id: 'srv-dc-mgmt', name: 'Discord szerverkezelés', price: 4990, unit: 'Ft', desc: 'Szerverek folyamatos felügyelete, fejlesztése és optimalizálása.', icon: 'shield' },
+            { id: 'srv-custom', name: 'Egyedi szoftverfejlesztés', price: 10990, unit: 'Ft', desc: 'Személyre szabott digitális rendszerek és megoldások készítése.', icon: 'code' },
+            { id: 'srv-ai', name: 'AI-megoldások fejlesztése', price: 14990, unit: 'Ft', desc: 'Egyedi AI-asszisztensek, chatbotok.', icon: 'sparkles' },
+            { id: 'srv-mobile', name: 'Mobilalkalmazás-fejlesztés', price: 35590, unit: 'Ft', desc: 'Android- és iOS-alkalmazások.', icon: 'phone' },
+            { id: 'srv-email', name: 'E-mail rendszerek kialakítása', price: 4990, unit: 'Ft', desc: 'Céges e-mail-címek és automatikus levelezések.', icon: 'mail' },
+            { id: 'srv-digital', name: 'Digitális termékek készítése', price: 8990, unit: 'Ft', desc: 'Sablonok, konfigurációk és letölthető anyagok.', icon: 'box' },
+        ];
+
+        const DEFAULT_VIP = [
+            {
+                id: 'vip-premium',
+                name: 'PREMIUM CSOMAG',
+                badge: 'Alap VIP',
+                featured: false,
+                perks: [
+                    '20% kedvezmény minden NEXORA-szolgáltatásra.',
+                    'Egyedi @Premium rang.',
+                    'VIP-előnyök.',
+                    'Exkluzív nyereményjátékokon való részvétel.',
+                ],
+            },
+            {
+                id: 'vip-standard',
+                name: 'VIP CSOMAG',
+                badge: 'Népszerű',
+                featured: false,
+                perks: [
+                    'Minden PREMIUM előny.',
+                    '45% kedvezmény mindenre.',
+                    'Egyedi @VIP rang.',
+                    'Exkluzív nyereményjátékok.',
+                    'Prémium ügyintézés: vásárlás esetén a rendelésed elsőbbséget kap, és a lehető leghamarabb elkészítjük.',
+                ],
+            },
+            {
+                id: 'vip-plus',
+                name: 'VIP + CSOMAG',
+                badge: 'Legteljesebb',
+                featured: true,
+                perks: [
+                    'Minden korábbi csomag előnye.',
+                    'Egyedi @Extra VIP Rang.',
+                    '60% kedvezmény mindenre.',
+                    '1 db ingyenes, általunk készített weboldal.',
+                    '1 db ingyenes, általunk felépített Discord-szerver.',
+                    '1 db ingyenes, általunk fejlesztett Discord-bot.',
+                    'Teljes fenntartás és karbantartás a weboldalhoz, bothoz és Discord-szerverhez.',
+                ],
+            },
+        ];
+
+        // =====================================================================
+        // ÁLLAPOT ÉS BIZTONSÁGOS STORAGE KEZELÉS
+        // =====================================================================
+        let cart = [];
+        let activeTransferOrderId = null;
+
+        function readStorageArray(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) && parsed.length > 0 ? parsed : fallback;
+            } catch (_) {
+                return fallback;
+            }
+        }
+
+        function readOrders() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.orders);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function saveOrders(orders) {
+            try {
+                localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(orders));
+            } catch (_) {
+                // Storage kvóta vagy privát mód esetén csendes fallback
+            }
+        }
+
+        function formatFt(amount) {
+            return Number(amount || 0).toLocaleString('hu-HU') + ' Ft';
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // =====================================================================
+        // MONOKRÓM SVG IKONOK
+        // =====================================================================
+        function getServiceIcon(type) {
+            const icons = {
+                globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
+                bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+                layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+                cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
+                film: '<rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>',
+                pen: '<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>',
+                zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+                wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+                shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+                code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+                sparkles: '<path d="m12 3-1.9 5.8L4.3 10.7l5.8 1.9L12 18.4l1.9-5.8 5.8-1.9-5.8-1.9L12 3z"/>',
+                phone: '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+                mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+                box: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>',
+            };
+            const path = icons[type] || icons.code;
+            return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+        }
+
+        // =====================================================================
+        // NAVIGÁCIÓ ÉS TOAST
+        // =====================================================================
+        function switchTab(tabName) {
+            const tabs = ['home', 'services', 'vip', 'cart'];
+            tabs.forEach((t) => {
+                const section = document.getElementById(`tab-${t}`);
+                const nav = document.getElementById(`nav-${t}`);
+                if (section) section.classList.toggle('hidden', t !== tabName);
+                if (nav) {
+                    nav.classList.toggle('text-nx-white', t === tabName);
+                    nav.classList.toggle('text-nx-muted', t !== tabName);
+                }
+            });
+            const container = document.getElementById('app-scroll-container');
+            if (container) container.scrollTop = 0;
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2200);
+        }
+
+        // =====================================================================
+        // MEGJELENÍTÉS: FŐOLDAL, SZOLGÁLTATÁSOK, VIP, KOSÁR
+        // =====================================================================
+        function renderHome() {
+            const announcements = readStorageArray(STORAGE_KEYS.announcements, DEFAULT_ANNOUNCEMENTS);
+            const services = readStorageArray(STORAGE_KEYS.services, DEFAULT_SERVICES);
+            const vip = readStorageArray(STORAGE_KEYS.vip, DEFAULT_VIP);
+            const orders = readOrders();
+
+            const listEl = document.getElementById('announcements-list');
+            if (listEl) {
+                listEl.innerHTML = announcements.map((item) => `
+                    <div class="rounded-2xl bg-nx-card border border-nx-surface p-4 space-y-1">
+                        <div class="text-[13.5px] font-semibold text-nx-white">${escapeHtml(item.title)}</div>
+                        <p class="text-[12px] text-nx-offwhite leading-relaxed">${escapeHtml(item.body)}</p>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('stat-services').textContent = String(services.length);
+            document.getElementById('stat-vip').textContent = String(vip.length);
+            document.getElementById('stat-orders').textContent = String(orders.length);
+            document.getElementById('header-orders-count').textContent = String(orders.length);
+
+            const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+            document.getElementById('home-cart-sub').textContent = totalQty > 0 ? `${totalQty} tétel a kosárban` : 'Üres kosár';
+        }
+
+        function renderServices() {
+            const services = readStorageArray(STORAGE_KEYS.services, DEFAULT_SERVICES);
+            const query = (document.getElementById('service-search')?.value || '').trim().toLowerCase();
+
+            const filtered = services.filter((srv) =>
+                srv.name.toLowerCase().includes(query) || srv.desc.toLowerCase().includes(query)
+            );
+
+            const listEl = document.getElementById('services-list');
+            if (!listEl) return;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="rounded-2xl bg-nx-card border border-nx-surface p-8 text-center text-[13px] text-nx-light">
+                        Nincs találat a keresésre.
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map((srv) => `
+                <div class="rounded-2xl bg-nx-card border border-nx-surface p-4 flex items-start gap-3.5">
+                    <div class="w-11 h-11 shrink-0 rounded-xl bg-nx-elevated border border-nx-surface flex items-center justify-center text-nx-white mt-0.5">
+                        ${getServiceIcon(srv.icon)}
+                    </div>
+                    <div class="flex-1 min-w-0 space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="text-[14.5px] font-semibold text-nx-white leading-snug">${escapeHtml(srv.name)}</h3>
+                            <span class="text-[13px] font-bold text-nx-white whitespace-nowrap">${Number(srv.price).toLocaleString('hu-HU')} ${escapeHtml(srv.unit || 'Ft')}</span>
+                        </div>
+                        <p class="text-[12px] text-nx-offwhite leading-relaxed">${escapeHtml(srv.desc)}</p>
+                        <button onclick="addToCart('${escapeHtml(srv.id)}', '${escapeHtml(srv.name)}', ${Number(srv.price)}, 'Szolgáltatás')" class="px-3.5 py-2 rounded-xl bg-nx-elevated border border-nx-surface text-[12px] font-semibold text-nx-white hover:bg-nx-white hover:text-nx-black pressable">
+                            Kosárba
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderVip() {
+            const packages = readStorageArray(STORAGE_KEYS.vip, DEFAULT_VIP);
+            const listEl = document.getElementById('vip-list');
+            if (!listEl) return;
+
+            listEl.innerHTML = packages.map((pkg) => {
+                const isFeatured = Boolean(pkg.featured);
+                return `
+                    <div class="rounded-2xl ${isFeatured ? 'bg-nx-elevated border-2 border-nx-white' : 'bg-nx-card border border-nx-surface'} p-5 space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-[17px] font-bold tracking-tight text-nx-white">${escapeHtml(pkg.name)}</h3>
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${isFeatured ? 'bg-nx-white text-nx-black' : 'bg-nx-elevated text-nx-offwhite border border-nx-surface'}">
+                                ${escapeHtml(pkg.badge || 'VIP')}
+                            </span>
+                        </div>
+                        <ul class="space-y-2">
+                            ${(pkg.perks || []).map((perk) => `
+                                <li class="flex items-start gap-2.5 text-[12.5px] text-nx-offwhite leading-relaxed">
+                                    <span class="text-nx-white font-bold mt-0.5">—</span>
+                                    <span>${escapeHtml(perk)}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                        <button onclick="addVipToCart('${escapeHtml(pkg.id)}', '${escapeHtml(pkg.name)}')" class="w-full py-3 rounded-xl ${isFeatured ? 'bg-nx-white text-nx-black' : 'bg-nx-elevated border border-nx-surface text-nx-white'} text-[13px] font-bold pressable">
+                            Csomag hozzáadása a kosárhoz
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // KOSÁR ÉS MEGRENDELÉS
+        // =====================================================================
+        function addToCart(id, name, price, category) {
+            const existing = cart.find((item) => item.id === id);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ id, name, price: Number(price) || 0, qty: 1, category });
+            }
+            updateCartUI();
+            showToast(`Hozzáadva: ${name}`);
+        }
+
+        function addVipToCart(id, name) {
+            // VIP csomagok egyedi árazása igény szerint egyeztethető, kosárban 0 Ft alapértelmezett tételként jelenik meg egyeztetéshez
+            addToCart(id, name, 0, 'VIP csomag');
+        }
+
+        function changeQty(id, delta) {
+            const idx = cart.findIndex((item) => item.id === id);
+            if (idx === -1) return;
+            cart[idx].qty += delta;
+            if (cart[idx].qty <= 0) {
+                cart.splice(idx, 1);
+            }
+            updateCartUI();
+        }
+
+        function clearCart() {
+            cart = [];
+            updateCartUI();
+            showToast('Kosár kiürítve');
+        }
+
+        function updateCartUI() {
+            const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+            const totalPrice = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+            const badge = document.getElementById('cart-badge');
+            if (badge) {
+                badge.textContent = String(totalQty);
+                badge.classList.toggle('hidden', totalQty === 0);
+            }
+
+            const clearBtn = document.getElementById('clear-cart-btn');
+            const checkoutCard = document.getElementById('checkout-card');
+            const itemsEl = document.getElementById('cart-items');
+
+            if (clearBtn) clearBtn.classList.toggle('hidden', cart.length === 0);
+            if (checkoutCard) checkoutCard.classList.toggle('hidden', cart.length === 0);
+
+            if (itemsEl) {
+                if (cart.length === 0) {
+                    itemsEl.innerHTML = `
+                        <div class="rounded-2xl bg-nx-card border border-nx-surface p-8 text-center space-y-3">
+                            <div class="text-[14px] font-semibold text-nx-white">A kosarad jelenleg üres</div>
+                            <p class="text-[12px] text-nx-light">Válassz szolgáltatást vagy VIP csomagot a folytatáshoz.</p>
+                            <button onclick="switchTab('services')" class="px-4 py-2.5 rounded-xl bg-nx-white text-nx-black text-[12.5px] font-semibold pressable">
+                                Szolgáltatások böngészése
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    itemsEl.innerHTML = cart.map((item) => `
+                        <div class="rounded-2xl bg-nx-card border border-nx-surface p-4 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="text-[10px] uppercase tracking-wider text-nx-light">${escapeHtml(item.category)}</div>
+                                <div class="text-[14px] font-semibold text-nx-white truncate">${escapeHtml(item.name)}</div>
+                                <div class="text-[12px] text-nx-offwhite mt-0.5">${item.price > 0 ? formatFt(item.price) : 'Egyeztetés alapján'}</div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button onclick="changeQty('${escapeHtml(item.id)}', -1)" class="w-8 h-8 rounded-xl bg-nx-elevated border border-nx-surface text-nx-white font-bold pressable">−</button>
+                                <span class="w-6 text-center text-[13px] font-bold text-nx-white">${item.qty}</span>
+                                <button onclick="changeQty('${escapeHtml(item.id)}', 1)" class="w-8 h-8 rounded-xl bg-nx-elevated border border-nx-surface text-nx-white font-bold pressable">+</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            const totalEl = document.getElementById('cart-total');
+            if (totalEl) totalEl.textContent = formatFt(totalPrice);
+
+            renderHome();
+        }
+
+        async function finalizeOrder() {
+            if (cart.length === 0) {
+                showToast('A kosár üres.');
+                return;
+            }
+
+            const name = document.getElementById('order-name').value.trim();
+            const email = document.getElementById('order-email').value.trim();
+            const note = document.getElementById('order-note').value.trim();
+
+            if (!name || !email || !email.includes('@')) {
+                showToast('Add meg a neved és egy érvényes e-mail címet.');
+                return;
+            }
+
+            const orderId = 'NX-' + Date.now().toString().slice(-6);
+            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            const order = {
+                id: orderId,
+                createdAt: new Date().toISOString(),
+                customerName: name,
+                customerEmail: email,
+                note,
+                paymentMethod: 'Banki átutalás',
+                items: cart.map((i) => ({ ...i })),
+                total,
+            };
+
+            const orders = readOrders();
+            orders.unshift(order);
+            saveOrders(orders);
+
+            // Opcionális publikus webhook értesítés, ha be van állítva localStorage-ban
+            try {
+                const webhookUrl = localStorage.getItem(STORAGE_KEYS.webhook);
+                if (webhookUrl && /^https?:\/\//i.test(webhookUrl)) {
+                    fetch(webhookUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            event: 'nexora_order_created',
+                            orderId: order.id,
+                            customerName: order.customerName,
+                            customerEmail: order.customerEmail,
+                            total: order.total,
+                            items: order.items,
+                            createdAt: order.createdAt,
+                        }),
+                    }).catch(() => {});
+                }
+            } catch (_) {}
+
+            cart = [];
+            document.getElementById('order-note').value = '';
+            updateCartUI();
+
+            // Utalási adatok megjelenítése KIZÁRÓLAG a rendelés véglegesítése után
+            openTransferSheet(order);
+        }
+
+        // =====================================================================
+        // ÁTUTALÁSI ADATOK & MEGRENDELÉSEIM SHEET
+        // =====================================================================
+        function openTransferSheet(order) {
+            activeTransferOrderId = order.id;
+            document.getElementById('transfer-order-meta').textContent =
+                `Azonosító: ${order.id} · Összeg: ${formatFt(order.total)}`;
+            document.getElementById('tr-ref').textContent = order.id;
+            document.getElementById('transfer-sheet').classList.remove('hidden');
+        }
+
+        function closeTransferSheet() {
+            document.getElementById('transfer-sheet').classList.add('hidden');
+        }
+
+        function openOrdersSheet() {
+            const orders = readOrders();
+            const listEl = document.getElementById('orders-list');
+
+            if (orders.length === 0) {
+                listEl.innerHTML = `
+                    <div class="rounded-2xl bg-nx-elevated border border-nx-surface p-6 text-center text-[13px] text-nx-light">
+                        Még nincs rögzített rendelésed ezen az eszközön.
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = orders.map((ord) => `
+                    <div class="rounded-2xl bg-nx-elevated border border-nx-surface p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[13.5px] font-bold text-nx-white">${escapeHtml(ord.id)}</span>
+                            <span class="text-[13px] font-bold text-nx-white">${formatFt(ord.total)}</span>
+                        </div>
+                        <div class="text-[11.5px] text-nx-light">
+                            ${new Date(ord.createdAt).toLocaleString('hu-HU')} · ${escapeHtml(ord.paymentMethod || 'Banki átutalás')}
+                        </div>
+                        <div class="text-[12px] text-nx-offwhite">
+                            ${(ord.items || []).map((i) => `${escapeHtml(i.name)} ×${i.qty}`).join(', ')}
+                        </div>
+                        <button onclick="reopenTransfer('${escapeHtml(ord.id)}')" class="w-full py-2 rounded-xl bg-nx-card border border-nx-surface text-[12px] font-semibold text-nx-white pressable">
+                            Utalási adatok megtekintése
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('orders-sheet').classList.remove('hidden');
+        }
+
+        function closeOrdersSheet() {
+            document.getElementById('orders-sheet').classList.add('hidden');
+        }
+
+        function reopenTransfer(orderId) {
+            const order = readOrders().find((o) => o.id === orderId);
+            if (!order) return;
+            closeOrdersSheet();
+            openTransferSheet(order);
+        }
+
+        function copyRef() {
+            if (!activeTransferOrderId) return;
+            copyValue(activeTransferOrderId, 'Közlemény');
+        }
+
+        function copyValue(text, label) {
+            const fallbackCopy = () => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); } catch (_) {}
+                document.body.removeChild(ta);
+                showToast(`${label} másolva`);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast(`${label} másolva`)).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
+        }
+
+        // =====================================================================
+        // INDÍTÁS
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            renderHome();
+            renderServices();
+            renderVip();
+            updateCartUI();
+        });
+    </script>
+</body>
+</html>
