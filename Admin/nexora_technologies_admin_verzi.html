@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <!-- iOS / PWA / unsigned IPA kompatibilis meta tagek -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Nexora Admin">
+    <meta name="theme-color" content="#000000">
+    <meta name="format-detection" content="telephone=no">
+    <title>Nexora Admin — Nexora Technologies</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter tipográfia -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        // Szigorúan monokróm (fekete-fehér-szürke) paletta
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        nx: {
+                            black: '#000000',
+                            base: '#0a0a0a',
+                            card: '#111111',
+                            elevated: '#1a1a1a',
+                            surface: '#242424',
+                            muted: '#666666',
+                            light: '#888888',
+                            offwhite: '#d4d4d4',
+                            white: '#ffffff',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #000000;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior-y: none;
+        }
+
+        /* Asztali nézetben iPhone-keret, mobilon teljes képernyő */
+        .app-shell {
+            width: 100%;
+            height: 100dvh;
+            background-color: #000000;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @media (min-width: 520px) {
+            body {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 100vh;
+                background-color: #0a0a0a;
+                background-image: radial-gradient(circle at 50% 0%, #1a1a1a 0%, #000000 70%);
+                padding: 20px;
+            }
+            .app-shell {
+                width: 410px;
+                height: min(860px, 94dvh);
+                border-radius: 48px;
+                border: 8px solid #1a1a1a;
+                box-shadow: 0 0 0 1px #242424, 0 32px 84px rgba(0, 0, 0, 0.92);
+            }
+            .dynamic-island {
+                display: flex !important;
+            }
+        }
+
+        .safe-top {
+            padding-top: max(env(safe-area-inset-top), 14px);
+        }
+        .safe-bottom {
+            padding-bottom: max(env(safe-area-inset-bottom), 10px);
+        }
+
+        .app-scroll {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: calc(96px + env(safe-area-inset-bottom));
+        }
+        .app-scroll::-webkit-scrollbar {
+            width: 0;
+            display: none;
+        }
+
+        .tab-view {
+            animation: tabFade 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes tabFade {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sheet-overlay {
+            animation: fadeOverlay 0.2s ease-out forwards;
+        }
+        .sheet-panel {
+            animation: slideUpSheet 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes fadeOverlay {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUpSheet {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .toast-in {
+            animation: toastSlide 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes toastSlide {
+            from { opacity: 0; transform: translate(-50%, -14px) scale(0.95); }
+            to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+
+        .pressable {
+            transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease;
+        }
+        .pressable:active {
+            transform: scale(0.975);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-shell">
+
+        <!-- Dynamic Island (csak asztali előnézetben) -->
+        <div class="dynamic-island hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-50 w-28 h-7 bg-nx-black rounded-full items-center justify-end pr-2.5 border border-nx-elevated pointer-events-none">
+            <div class="w-2.5 h-2.5 rounded-full bg-nx-card border border-nx-surface"></div>
+        </div>
+
+        <!-- Toast üzenet -->
+        <div id="toast" class="hidden fixed sm:absolute top-14 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-full bg-nx-white text-nx-black text-[12px] font-semibold shadow-2xl border border-nx-offwhite whitespace-nowrap max-w-[90%] truncate">
+            Művelet sikeres
+        </div>
+
+        <!-- ============================================== -->
+        <!-- BEJELENTKEZÉSI KÉPERNYŐ                        -->
+        <!-- ============================================== -->
+        <div id="login-screen" class="flex-1 flex flex-col justify-between p-6 overflow-y-auto safe-top safe-bottom">
+            <div class="pt-6 sm:pt-10 space-y-6">
+                <!-- Logó -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-nx-white flex items-center justify-center">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                            <path d="M5 19V5L13 13V5" stroke="#000000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M11 19V11L19 19V5" stroke="#000000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-[20px] font-bold tracking-tight text-nx-white leading-none">Nexora Admin</div>
+                        <div class="text-[10px] font-semibold tracking-[0.22em] uppercase text-nx-light mt-1">Vezérlőpult • Privát</div>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h1 class="text-[24px] font-bold tracking-tight text-nx-white">Adminisztrátori belépés</h1>
+                    <p class="text-[13px] text-nx-light leading-relaxed">
+                        Kizárólag a Nexora Technologies jogosult adminisztrátorai számára.
+                    </p>
+                </div>
+
+                <!-- Űrlap -->
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div class="space-y-1.5">
+                        <label class="text-[11px] font-semibold uppercase tracking-wider text-nx-offwhite ml-1">Admin E-mail</label>
+                        <input id="login-email" type="email" required placeholder="nev@nexoratech.hu"
+                            class="w-full px-4 py-3.5 rounded-2xl bg-nx-card border border-nx-surface text-[14px] text-nx-white placeholder-nx-muted focus:outline-none focus:border-nx-white transition">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="text-[11px] font-semibold uppercase tracking-wider text-nx-offwhite ml-1">Jelszó / PIN</label>
+                        <input id="login-password" type="password" required placeholder="••••••••••"
+                            class="w-full px-4 py-3.5 rounded-2xl bg-nx-card border border-nx-surface text-[14px] text-nx-white placeholder-nx-muted focus:outline-none focus:border-nx-white transition">
+                    </div>
+
+                    <div id="login-error" class="hidden px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-offwhite/40 text-[12px] text-nx-white">
+                        Hibás e-mail cím vagy jelszó.
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-nx-white text-nx-black text-[14px] font-bold pressable">
+                        Bejelentkezés
+                    </button>
+                </form>
+
+                <!-- Teszt / Súgó doboz -->
+                <div class="rounded-2xl bg-nx-card border border-nx-surface p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-[0.16em] text-nx-light">Teszt belépési adatok</span>
+                        <span class="px-2 py-0.5 rounded-full bg-nx-elevated text-[9px] font-semibold text-nx-offwhite">2 Fiók</span>
+                    </div>
+                    <div class="space-y-2">
+                        <button type="button" onclick="fillAdminCreds(0)" class="w-full text-left p-3 rounded-xl bg-nx-elevated border border-nx-surface hover:border-nx-offwhite/50 pressable">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[13px] font-semibold text-nx-white">Zboray Tamás</span>
+                                <span class="text-[10px] text-nx-light">Tulajdonos</span>
+                            </div>
+                            <div class="text-[11px] text-nx-offwhite mt-0.5 font-mono">tamas.zboray@nexoratech.hu • NEX-TZ-2026</div>
+                        </button>
+                        <button type="button" onclick="fillAdminCreds(1)" class="w-full text-left p-3 rounded-xl bg-nx-elevated border border-nx-surface hover:border-nx-offwhite/50 pressable">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[13px] font-semibold text-nx-white">Monhalt Bercel</span>
+                                <span class="text-[10px] text-nx-light">Társ-admin</span>
+                            </div>
+                            <div class="text-[11px] text-nx-offwhite mt-0.5 font-mono">monhalt.bercel@nexoratech.hu • NEX-MB-2026</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center text-[10px] text-nx-muted pt-4">
+                © 2026 Nexora Technologies • Monokróm Admin App
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- FŐ ADMIN ALKALMAZÁS                            -->
+        <!-- ============================================== -->
+        <div id="admin-app" class="hidden flex-1 flex flex-col overflow-hidden">
+
+            <!-- Felső fejléc -->
+            <header class="safe-top sticky top-0 z-30 bg-nx-black/90 backdrop-blur-xl border-b border-nx-surface px-5 pb-3">
+                <div class="flex items-center justify-between pt-1 sm:pt-6">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-nx-white flex items-center justify-center">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                                <path d="M5 19V5L13 13V5" stroke="#000000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M11 19V11L19 19V5" stroke="#000000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div class="text-left">
+                            <div class="text-[14px] font-bold tracking-tight text-nx-white leading-none">Nexora Admin</div>
+                            <div id="active-admin-label" class="text-[10px] font-medium text-nx-light mt-0.5">Admin</div>
+                        </div>
+                    </div>
+
+                    <div id="header-badge" class="px-2.5 py-1 rounded-full bg-nx-elevated border border-nx-surface text-[10px] font-semibold tracking-wider uppercase text-nx-offwhite">
+                        Rendelések
+                    </div>
+                </div>
+            </header>
+
+            <!-- Görgethető tartalom -->
+            <main id="app-scroll-container" class="app-scroll px-4 pt-4">
+
+                <!-- 1. RENDELÉSEK FÜL -->
+                <section id="tab-orders" class="tab-view space-y-4">
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div class="rounded-2xl bg-nx-card border border-nx-surface p-3 text-center">
+                            <div id="stat-total-orders" class="text-[18px] font-bold text-nx-white">0</div>
+                            <div class="text-[10px] text-nx-light mt-0.5">Összes</div>
+                        </div>
+                        <div class="rounded-2xl bg-nx-card border border-nx-surface p-3 text-center">
+                            <div id="stat-pending-orders" class="text-[18px] font-bold text-nx-white">0</div>
+                            <div class="text-[10px] text-nx-light mt-0.5">Függőben</div>
+                        </div>
+                        <div class="rounded-2xl bg-nx-card border border-nx-surface p-3 text-center">
+                            <div id="stat-done-orders" class="text-[18px] font-bold text-nx-white">0</div>
+                            <div class="text-[10px] text-nx-light mt-0.5">Teljesítve</div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between px-1">
+                        <h2 class="text-[12px] font-semibold uppercase tracking-[0.14em] text-nx-muted">Beérkezett rendelések</h2>
+                        <button onclick="sendTestPush()" class="text-[11px] font-semibold text-nx-offwhite underline underline-offset-4 pressable">
+                            Teszt Push
+                        </button>
+                    </div>
+
+                    <div id="orders-list" class="space-y-3"></div>
+                </section>
+
+                <!-- 2. SZOLGÁLTATÁSOK FÜL -->
+                <section id="tab-services" class="tab-view hidden space-y-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-[16px] font-bold text-nx-white">Szolgáltatások</h2>
+                            <p class="text-[11px] text-nx-light">Szinkronizálva a publikus appal</p>
+                        </div>
+                        <button onclick="openServiceEditor(null)" class="px-3.5 py-2 rounded-xl bg-nx-white text-nx-black text-[12px] font-bold pressable shrink-0">
+                            + Új szolgáltatás
+                        </button>
+                    </div>
+
+                    <div class="relative">
+                        <input id="service-search" type="text" oninput="renderServices()" placeholder="Szolgáltatás keresése..."
+                            class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-nx-card border border-nx-surface text-[13px] text-nx-white placeholder-nx-muted focus:outline-none focus:border-nx-offwhite">
+                        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </div>
+
+                    <div id="services-list" class="space-y-2.5"></div>
+                </section>
+
+                <!-- 3. VIP CSOMAGOK FÜL -->
+                <section id="tab-vip" class="tab-view hidden space-y-4">
+                    <div>
+                        <h2 class="text-[16px] font-bold text-nx-white">VIP csomagok kezelése</h2>
+                        <p class="text-[11px] text-nx-light">Árak és előnyök szerkesztése</p>
+                    </div>
+                    <div id="vip-list" class="space-y-3"></div>
+                </section>
+
+                <!-- 4. KÖZPONT (HÍREK & BEÁLLÍTÁSOK) FÜL -->
+                <section id="tab-hub" class="tab-view hidden space-y-5">
+
+                    <!-- Bejelentkezett Admin kártya -->
+                    <div class="rounded-2xl bg-nx-card border border-nx-surface p-4 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div id="hub-admin-name" class="text-[15px] font-bold text-nx-white truncate">Admin</div>
+                            <div id="hub-admin-role" class="text-[11px] text-nx-light mt-0.5">Szerepkör</div>
+                            <div id="hub-admin-email" class="text-[11px] text-nx-offwhite font-mono mt-0.5 truncate">email</div>
+                        </div>
+                        <button onclick="logout()" class="px-3.5 py-2 rounded-xl bg-nx-elevated border border-nx-surface text-[12px] font-semibold text-nx-white pressable shrink-0">
+                            Kilépés
+                        </button>
+                    </div>
+
+                    <!-- Közlemények -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between px-1">
+                            <h3 class="text-[12px] font-semibold uppercase tracking-[0.14em] text-nx-muted">Főoldali közlemények</h3>
+                            <button onclick="openAnnouncementEditor(null)" class="text-[12px] font-semibold text-nx-white pressable">+ Új</button>
+                        </div>
+                        <div id="announcements-list" class="space-y-2.5"></div>
+                    </div>
+
+                    <!-- Értesítések & Webhook -->
+                    <div class="rounded-2xl bg-nx-card border border-nx-surface p-4 space-y-4">
+                        <div class="text-[12px] font-semibold uppercase tracking-[0.14em] text-nx-muted">Értesítési rendszer</div>
+
+                        <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-nx-elevated border border-nx-surface">
+                            <div class="min-w-0">
+                                <div class="text-[10px] text-nx-light uppercase tracking-wider">Értesítési E-mail</div>
+                                <div class="text-[13px] font-mono text-nx-white truncate">support@nexoratech.hu</div>
+                            </div>
+                            <button onclick="copyText('support@nexoratech.hu', 'E-mail cím másolva')" class="px-3 py-1.5 rounded-lg bg-nx-white text-nx-black text-[11px] font-bold pressable shrink-0">
+                                Másolás
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button onclick="enablePushNotifications()" class="py-2.5 px-3 rounded-xl bg-nx-elevated border border-nx-surface text-[12px] font-semibold text-nx-white pressable">
+                                Push engedélyezése
+                            </button>
+                            <button onclick="sendTestPush()" class="py-2.5 px-3 rounded-xl bg-nx-white text-nx-black text-[12px] font-bold pressable">
+                                Teszt értesítés
+                            </button>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-[11px] text-nx-light ml-1">Webhook URL (opcionális)</label>
+                            <div class="flex gap-2">
+                                <input id="webhook-input" type="url" placeholder="https://..."
+                                    class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[12px] text-nx-white placeholder-nx-muted focus:outline-none focus:border-nx-white">
+                                <button onclick="saveWebhook()" class="px-4 py-2.5 rounded-xl bg-nx-white text-nx-black text-[12px] font-bold pressable shrink-0">
+                                    Mentés
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- OTP Bank utalási adatok -->
+                    <div class="rounded-2xl bg-nx-card border border-nx-surface p-4 space-y-3">
+                        <div class="text-[12px] font-semibold uppercase tracking-[0.14em] text-nx-muted">OTP Bank utalási adatok</div>
+                        <div class="space-y-2 text-[12.5px]">
+                            <div class="flex justify-between items-center py-1.5 border-b border-nx-surface">
+                                <span class="text-nx-light">Számlatulajdonos</span>
+                                <span class="text-nx-white font-semibold">Bercel Monhalt</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1.5 border-b border-nx-surface">
+                                <span class="text-nx-light">Bank</span>
+                                <span class="text-nx-white font-semibold">OTP Bank</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1.5 border-b border-nx-surface gap-2">
+                                <span class="text-nx-light shrink-0">Számlaszám</span>
+                                <button onclick="copyText('11773425-07310300', 'Számlaszám másolva')" class="text-nx-white font-mono text-[12px] underline underline-offset-2 pressable">11773425-07310300</button>
+                            </div>
+                            <div class="flex justify-between items-center py-1.5 gap-2">
+                                <span class="text-nx-light shrink-0">IBAN</span>
+                                <button onclick="copyText('HU96117734250731030000000000', 'IBAN másolva')" class="text-nx-white font-mono text-[10.5px] underline underline-offset-2 truncate pressable">HU96117734250731030000000000</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </section>
+            </main>
+
+            <!-- Alsó Tab Bar (4 fül) -->
+            <nav class="safe-bottom sticky bottom-0 z-30 bg-nx-black/95 backdrop-blur-xl border-t border-nx-surface px-2 pt-2">
+                <div class="grid grid-cols-4 gap-1">
+                    <button onclick="switchTab('orders')" id="nav-orders" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-nx-white pressable">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+                        <span class="text-[10px] font-semibold">Rendelések</span>
+                    </button>
+                    <button onclick="switchTab('services')" id="nav-services" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-nx-muted pressable">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                        <span class="text-[10px] font-semibold">Szolgáltatás</span>
+                    </button>
+                    <button onclick="switchTab('vip')" id="nav-vip" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-nx-muted pressable">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+                        <span class="text-[10px] font-semibold">VIP</span>
+                    </button>
+                    <button onclick="switchTab('hub')" id="nav-hub" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-nx-muted pressable">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span class="text-[10px] font-semibold">Központ</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+
+        <!-- BOTTOM SHEET MODAL -->
+        <div id="sheet-container" class="hidden absolute inset-0 z-50 flex flex-col justify-end">
+            <div onclick="closeSheet()" class="sheet-overlay absolute inset-0 bg-nx-black/80 backdrop-blur-sm"></div>
+            <div class="sheet-panel relative z-10 max-h-[88%] flex flex-col rounded-t-[28px] bg-nx-card border-t border-x border-nx-surface overflow-hidden">
+                <div class="flex justify-center pt-3 pb-1">
+                    <div class="w-10 h-1 rounded-full bg-nx-surface"></div>
+                </div>
+                <div class="flex items-center justify-between px-5 pb-3 border-b border-nx-surface">
+                    <h3 id="sheet-title" class="text-[16px] font-bold text-nx-white">Részletek</h3>
+                    <button onclick="closeSheet()" class="w-8 h-8 rounded-full bg-nx-elevated text-nx-offwhite flex items-center justify-center pressable">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+                <div id="sheet-body" class="p-5 overflow-y-auto space-y-4 safe-bottom"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==============================================
+        // KONSTANSOK ÉS ADMIN FIÓKOK
+        // ==============================================
+        const KEYS = {
+            SERVICES: 'nexora_public_services_v1',
+            VIP: 'nexora_public_vip_v1',
+            ANNOUNCEMENTS: 'nexora_public_announcements_v1',
+            CUSTOMER_ORDERS: 'nexora_customer_orders_v1',
+            ADMIN_ORDERS: 'nexora_admin_orders_v1',
+            WEBHOOK: 'nexora_public_notify_webhook_v1',
+            SESSION: 'nexora_admin_session_v1'
+        };
+
+        const ADMINS = [
+            {
+                name: 'Zboray Tamás',
+                email: 'tamas.zboray@nexoratech.hu',
+                role: 'Tulajdonos / Admin',
+                password: 'NEX-TZ-2026'
+            },
+            {
+                name: 'Monhalt Bercel',
+                email: 'monhalt.bercel@nexoratech.hu',
+                role: 'Társ-admin / Számlatulajdonos',
+                password: 'NEX-MB-2026'
+            }
+        ];
+
+        const DEFAULT_SERVICES = [
+            { id: 's1', name: 'Weboldalkészítés', price: 29990, unit: 'Ft', desc: 'Modern, egyedi és reszponzív weboldalak készítése.' },
+            { id: 's2', name: 'Webshop fejlesztés', price: 35900, unit: 'Ft', desc: 'Online áruházak és értékesítési rendszerek kialakítása.' },
+            { id: 's3', name: 'Discord szerver készítés', price: 11990, unit: 'Ft', desc: 'Professzionális szerverek, rangok, csatornák és jogosultságok beállítása.' },
+            { id: 's4', name: 'Discord bot fejlesztés', price: 21990, unit: 'Ft', desc: 'Egyedi botok, ticket rendszerek és automatizált funkciók készítése.' },
+            { id: 's5', name: 'Videószerkesztés', price: 1700, unit: 'Ft/Video', desc: 'Promóciós videók, reklámok, TikTok-, YouTube- és Discord-tartalmak szerkesztése.' },
+            { id: 's6', name: 'Grafikai tervezés', price: 6900, unit: 'Ft', desc: 'Logók, bannerek, profilképek és egyedi arculati elemek készítése.' },
+            { id: 's7', name: 'Automatizálás', price: 8990, unit: 'Ft', desc: 'Digitális folyamatok és ismétlődő feladatok automatizálása.' },
+            { id: 's8', name: 'Weboldal-karbantartás', price: 9990, unit: 'Ft', desc: 'Meglévő weboldalak frissítése, javítása és kezelése.' },
+            { id: 's9', name: 'Discord szerverkezelés', price: 4990, unit: 'Ft', desc: 'Szerverek folyamatos felügyelete, fejlesztése és optimalizálása.' },
+            { id: 's10', name: 'Egyedi szoftverfejlesztés', price: 10990, unit: 'Ft', desc: 'Személyre szabott digitális rendszerek és megoldások készítése.' },
+            { id: 's11', name: 'AI-megoldások fejlesztése', price: 14990, unit: 'Ft', desc: 'Egyedi AI-asszisztensek, chatbotok.' },
+            { id: 's12', name: 'Mobilalkalmazás-fejlesztés', price: 35590, unit: 'Ft', desc: 'Android- és iOS-alkalmazások.' },
+            { id: 's13', name: 'E-mail rendszerek kialakítása', price: 4990, unit: 'Ft', desc: 'Céges e-mail-címek és automatikus levelezések.' },
+            { id: 's14', name: 'Digitális termékek készítése', price: 8990, unit: 'Ft', desc: 'Sablonok, konfigurációk és letölthető anyagok.' }
+        ];
+
+        const DEFAULT_VIP = [
+            {
+                id: 'v1',
+                name: 'PREMIUM CSOMAG',
+                price: 4990,
+                perks: [
+                    '20% kedvezmény minden NEXORA-szolgáltatásra.',
+                    'Egyedi @Premium rang.',
+                    'VIP-előnyök.',
+                    'Exkluzív nyereményjátékokon való részvétel.'
+                ]
+            },
+            {
+                id: 'v2',
+                name: 'VIP CSOMAG',
+                price: 9990,
+                perks: [
+                    'Minden PREMIUM előny.',
+                    '45% kedvezmény mindenre.',
+                    'Egyedi @VIP rang.',
+                    'Exkluzív nyereményjátékok.',
+                    'Prémium ügyintézés: vásárlás esetén a rendelésed elsőbbséget kap.'
+                ]
+            },
+            {
+                id: 'v3',
+                name: 'VIP + CSOMAG',
+                price: 19990,
+                perks: [
+                    'Minden korábbi csomag előnye.',
+                    'Egyedi @Extra VIP rang.',
+                    '60% kedvezmény mindenre.',
+                    '1 db ingyenes, általunk készített weboldal.',
+                    '1 db ingyenes, általunk felépített Discord-szerver.',
+                    '1 db ingyenes, általunk fejlesztett Discord-bot.',
+                    'Teljes fenntartás és karbantartás a weboldalhoz, bothoz és Discord-szerverhez.'
+                ]
+            }
+        ];
+
+        const DEFAULT_ANNOUNCEMENTS = [
+            {
+                id: 'a1',
+                title: 'Új szolgáltatások és VIP csomagok',
+                body: 'Rendeléseidet gyorsan, biztonságosan banki átutalással intézheted az alkalmazáson belül.',
+                date: '2026. 12. 30.'
+            }
+        ];
+
+        const SAMPLE_ORDERS = [
+            {
+                id: 'NX-2026-1042',
+                customerName: 'Kovács Dávid',
+                email: 'david.kovacs@example.hu',
+                contact: 'david_k#0012 / +36 30 123 4567',
+                items: [{ name: 'Discord szerver készítés', price: 11990 }, { name: 'Grafikai tervezés', price: 6900 }],
+                total: 18890,
+                status: 'Függőben',
+                date: '2026. 12. 30. 14:20'
+            },
+            {
+                id: 'NX-2026-1041',
+                customerName: 'Nagy Anna',
+                email: 'anna.nagy@example.hu',
+                contact: 'annanagy / +36 20 987 6543',
+                items: [{ name: 'Weboldalkészítés', price: 29990 }],
+                total: 29990,
+                status: 'Fizetve',
+                date: '2026. 12. 29. 18:05'
+            }
+        ];
+
+        // ==============================================
+        // ÁLLAPOT ÉS TÁROLÁS
+        // ==============================================
+        let state = {
+            admin: null,
+            services: [],
+            vip: [],
+            announcements: [],
+            orders: [],
+            activeTab: 'orders'
+        };
+
+        function readJSON(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function writeJSON(key, val) {
+            try {
+                localStorage.setItem(key, JSON.stringify(val));
+            } catch (e) {
+                showToast('Tárolási hiba történt');
+            }
+        }
+
+        function loadData() {
+            state.services = readJSON(KEYS.SERVICES, DEFAULT_SERVICES);
+            state.vip = readJSON(KEYS.VIP, DEFAULT_VIP);
+            state.announcements = readJSON(KEYS.ANNOUNCEMENTS, DEFAULT_ANNOUNCEMENTS);
+
+            const customerOrders = readJSON(KEYS.CUSTOMER_ORDERS, []);
+            const adminOrders = readJSON(KEYS.ADMIN_ORDERS, []);
+
+            // Összefésülés ID alapján
+            const map = new Map();
+            [...customerOrders, ...adminOrders].forEach(o => {
+                if (o && o.id) map.set(o.id, o);
+            });
+            state.orders = Array.from(map.values());
+
+            if (state.orders.length === 0) {
+                state.orders = [...SAMPLE_ORDERS];
+                writeJSON(KEYS.ADMIN_ORDERS, state.orders);
+            }
+
+            const wh = localStorage.getItem(KEYS.WEBHOOK) || '';
+            document.getElementById('webhook-input').value = wh;
+        }
+
+        function formatFt(num) {
+            return Number(num || 0).toLocaleString('hu-HU') + ' Ft';
+        }
+
+        // ==============================================
+        // TOAST & MÁSOLÁS
+        // ==============================================
+        let toastTimer;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden', 'toast-in');
+            void el.offsetWidth;
+            el.classList.add('toast-in');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+        }
+
+        function copyText(text, successMsg = 'Másolva a vágólapra') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (e) {
+                showToast('A másolás nem sikerült');
+            }
+            document.body.removeChild(ta);
+        }
+
+        // ==============================================
+        // BEJELENTKEZÉS / KIJELENTKEZÉS
+        // ==============================================
+        function fillAdminCreds(idx) {
+            const a = ADMINS[idx];
+            document.getElementById('login-email').value = a.email;
+            document.getElementById('login-password').value = a.password;
+            document.getElementById('login-error').classList.add('hidden');
+            showToast(`${a.name} adatai kitöltve`);
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const pass = document.getElementById('login-password').value.trim();
+            const found = ADMINS.find(a => a.email.toLowerCase() === email && a.password === pass);
+
+            if (!found) {
+                document.getElementById('login-error').classList.remove('hidden');
+                return;
+            }
+
+            state.admin = found;
+            writeJSON(KEYS.SESSION, found);
+            enterAdminApp();
+            showToast(`Üdv, ${found.name}!`);
+        }
+
+        function enterAdminApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('admin-app').classList.remove('hidden');
+            document.getElementById('active-admin-label').textContent = state.admin.name;
+            document.getElementById('hub-admin-name').textContent = state.admin.name;
+            document.getElementById('hub-admin-role').textContent = state.admin.role;
+            document.getElementById('hub-admin-email').textContent = state.admin.email;
+
+            loadData();
+            renderAll();
+            switchTab('orders');
+        }
+
+        function logout() {
+            localStorage.removeItem(KEYS.SESSION);
+            state.admin = null;
+            document.getElementById('admin-app').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
+            showToast('Kijelentkeztél');
+        }
+
+        // ==============================================
+        // NAVIGÁCIÓ
+        // ==============================================
+        function switchTab(tab) {
+            state.activeTab = tab;
+            const titles = {
+                orders: 'Rendelések',
+                services: 'Szolgáltatások',
+                vip: 'VIP csomagok',
+                hub: 'Központ'
+            };
+
+            ['orders', 'services', 'vip', 'hub'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+                const nav = document.getElementById(`nav-${t}`);
+                nav.classList.toggle('text-nx-white', t === tab);
+                nav.classList.toggle('text-nx-muted', t !== tab);
+            });
+
+            document.getElementById('header-badge').textContent = titles[tab];
+            document.getElementById('app-scroll-container').scrollTop = 0;
+        }
+
+        function renderAll() {
+            renderOrders();
+            renderServices();
+            renderVip();
+            renderAnnouncements();
+        }
+
+        // ==============================================
+        // RENDELÉSEK
+        // ==============================================
+        function renderOrders() {
+            const list = document.getElementById('orders-list');
+            const total = state.orders.length;
+            const pending = state.orders.filter(o => o.status === 'Függőben').length;
+            const done = state.orders.filter(o => o.status === 'Teljesítve').length;
+
+            document.getElementById('stat-total-orders').textContent = total;
+            document.getElementById('stat-pending-orders').textContent = pending;
+            document.getElementById('stat-done-orders').textContent = done;
+
+            if (total === 0) {
+                list.innerHTML = `<div class="rounded-2xl bg-nx-card border border-nx-surface p-6 text-center text-[13px] text-nx-light">Még nincs beérkezett rendelés.</div>`;
+                return;
+            }
+
+            list.innerHTML = state.orders.map(o => {
+                const badgeClass = o.status === 'Teljesítve'
+                    ? 'bg-nx-white text-nx-black'
+                    : o.status === 'Fizetve'
+                        ? 'bg-nx-offwhite text-nx-black'
+                        : 'bg-nx-elevated text-nx-offwhite border border-nx-surface';
+
+                return `
+                    <button onclick="openOrderDetail('${o.id}')" class="w-full text-left rounded-2xl bg-nx-card border border-nx-surface p-4 space-y-2.5 pressable">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-mono text-nx-light">${o.id}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${badgeClass}">${o.status}</span>
+                        </div>
+                        <div class="flex items-end justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-[15px] font-bold text-nx-white truncate">${o.customerName || 'Ismeretlen vevő'}</div>
+                                <div class="text-[11.5px] text-nx-light truncate mt-0.5">${(o.items || []).length} tétel • ${o.date || ''}</div>
+                            </div>
+                            <div class="text-[15px] font-bold text-nx-white shrink-0">${formatFt(o.total)}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function openOrderDetail(id) {
+            const o = state.orders.find(x => x.id === id);
+            if (!o) return;
+
+            const itemsHtml = (o.items || []).map(i => `
+                <div class="flex justify-between text-[13px] py-1.5 border-b border-nx-surface">
+                    <span class="text-nx-offwhite">${i.name}</span>
+                    <span class="text-nx-white font-semibold shrink-0 ml-2">${formatFt(i.price)}</span>
+                </div>
+            `).join('');
+
+            const emailBody = `Új Nexora rendelés: ${o.id}\nVevő: ${o.customerName}\nEmail: ${o.email}\nElérhetőség: ${o.contact}\nStátusz: ${o.status}\nVégösszeg: ${formatFt(o.total)}\n\nTételek:\n${(o.items || []).map(i => '- ' + i.name + ' (' + formatFt(i.price) + ')').join('\n')}`;
+
+            openSheet(`Rendelés • ${o.id}`, `
+                <div class="space-y-4">
+                    <div class="rounded-2xl bg-nx-elevated border border-nx-surface p-3.5 space-y-1.5 text-[12.5px]">
+                        <div class="flex justify-between"><span class="text-nx-light">Vevő</span><span class="text-nx-white font-semibold">${o.customerName || '-'}</span></div>
+                        <div class="flex justify-between"><span class="text-nx-light">E-mail</span><span class="text-nx-white font-mono text-[11.5px]">${o.email || '-'}</span></div>
+                        <div class="flex justify-between"><span class="text-nx-light">Discord / Tel</span><span class="text-nx-white">${o.contact || '-'}</span></div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-nx-muted mb-1">Tételek</div>
+                        ${itemsHtml}
+                        <div class="flex justify-between pt-2 text-[14px] font-bold">
+                            <span class="text-nx-light">Végösszeg</span>
+                            <span class="text-nx-white">${formatFt(o.total)}</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-nx-muted">Állapot váltása</div>
+                        <div class="grid grid-cols-3 gap-2">
+                            ${['Függőben', 'Fizetve', 'Teljesítve'].map(st => `
+                                <button onclick="updateOrderStatus('${o.id}', '${st}')" class="py-2 rounded-xl text-[11.5px] font-bold pressable ${o.status === st ? 'bg-nx-white text-nx-black' : 'bg-nx-elevated border border-nx-surface text-nx-offwhite'}">
+                                    ${st}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button onclick="copyText(\`${emailBody.replace(/`/g, '')}\`, 'Értesítő e-mail másolva')" class="py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[12px] font-semibold text-nx-white pressable">
+                            E-mail sablon másolás
+                        </button>
+                        <button onclick="sendTestPush('Rendelés: ${o.id} (${formatFt(o.total)})')" class="py-2.5 rounded-xl bg-nx-white text-nx-black text-[12px] font-bold pressable">
+                            Teszt Push
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function updateOrderStatus(id, status) {
+            const idx = state.orders.findIndex(o => o.id === id);
+            if (idx === -1) return;
+            state.orders[idx].status = status;
+            writeJSON(KEYS.ADMIN_ORDERS, state.orders);
+            renderOrders();
+            openOrderDetail(id);
+            showToast(`Státusz frissítve: ${status}`);
+        }
+
+        // ==============================================
+        // SZOLGÁLTATÁSOK
+        // ==============================================
+        function renderServices() {
+            const q = (document.getElementById('service-search').value || '').toLowerCase().trim();
+            const list = document.getElementById('services-list');
+            const filtered = state.services.filter(s =>
+                s.name.toLowerCase().includes(q) || (s.desc || '').toLowerCase().includes(q)
+            );
+
+            list.innerHTML = filtered.map(s => `
+                <div class="rounded-2xl bg-nx-card border border-nx-surface p-3.5 flex items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[14px] font-bold text-nx-white truncate">${s.name}</div>
+                        <div class="text-[11.5px] text-nx-light line-clamp-1 mt-0.5">${s.desc || ''}</div>
+                        <div class="text-[12.5px] font-semibold text-nx-offwhite mt-1">${Number(s.price).toLocaleString('hu-HU')} ${s.unit || 'Ft'}</div>
+                    </div>
+                    <button onclick="openServiceEditor('${s.id}')" class="px-3 py-2 rounded-xl bg-nx-elevated border border-nx-surface text-[11.5px] font-semibold text-nx-white pressable shrink-0">
+                        Szerkeszt
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function openServiceEditor(id) {
+            const s = id ? state.services.find(x => x.id === id) : { id: '', name: '', price: 0, unit: 'Ft', desc: '' };
+            openSheet(id ? 'Szolgáltatás szerkesztése' : 'Új szolgáltatás', `
+                <form onsubmit="saveService(event, '${id || ''}')" class="space-y-3.5">
+                    <div class="space-y-1">
+                        <label class="text-[11px] text-nx-light ml-1">Név</label>
+                        <input id="srv-name" type="text" required value="${s.name}" class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[13px] text-nx-white focus:outline-none focus:border-nx-white">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="space-y-1">
+                            <label class="text-[11px] text-nx-light ml-1">Ár</label>
+                            <input id="srv-price" type="number" required min="0" value="${s.price}" class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[13px] text-nx-white focus:outline-none focus:border-nx-white">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[11px] text-nx-light ml-1">Egység</label>
+                            <input id="srv-unit" type="text" required value="${s.unit || 'Ft'}" class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[13px] text-nx-white focus:outline-none focus:border-nx-white">
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[11px] text-nx-light ml-1">Leírás</label>
+                        <textarea id="srv-desc" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[13px] text-nx-white focus:outline-none focus:border-nx-white">${s.desc || ''}</textarea>
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        ${id ? `<button type="button" onclick="deleteService('${id}')" class="px-4 py-3 rounded-xl bg-nx-elevated border border-nx-surface text-[12px] font-semibold text-nx-offwhite pressable">Törlés</button>` : ''}
+                        <button type="submit" class="flex-1 py-3 rounded-xl bg-nx-white text-nx-black text-[13px] font-bold pressable">Mentés</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveService(e, id) {
+            e.preventDefault();
+            const payload = {
+                id: id || 's_' + Date.now(),
+                name: document.getElementById('srv-name').value.trim(),
+                price: Number(document.getElementById('srv-price').value),
+                unit: document.getElementById('srv-unit').value.trim() || 'Ft',
+                desc: document.getElementById('srv-desc').value.trim()
+            };
+
+            if (id) {
+                const idx = state.services.findIndex(x => x.id === id);
+                if (idx !== -1) state.services[idx] = payload;
+            } else {
+                state.services.unshift(payload);
+            }
+
+            writeJSON(KEYS.SERVICES, state.services);
+            renderServices();
+            closeSheet();
+            showToast('Szolgáltatás mentve');
+        }
+
+        function deleteService(id) {
+            state.services = state.services.filter(x => x.id !== id);
+            writeJSON(KEYS.SERVICES, state.services);
+            renderServices();
+            closeSheet();
+            showToast('Szolgáltatás törölve');
+        }
+
+        // ==============================================
+        // VIP CSOMAGOK
+        // ==============================================
+        function renderVip() {
+            const list = document.getElementById('vip-list');
+            list.innerHTML = state.vip.map(v => `
+                <div class="rounded-2xl bg-nx-card border border-nx-surface p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="text-[15px] font-bold text-nx-white">${v.name}</div>
+                            <div class="text-[13px] font-semibold text-nx-offwhite mt-0.5">${formatFt(v.price)} / hó</div>
+                        </div>
+                        <button onclick="openVipEditor('${v.id}')" class="px-3 py-1.5 rounded-xl bg-nx-elevated border border-nx-surface text-[11.5px] font-semibold text-nx-white pressable">
+                            Szerkeszt
+                        </button>
+                    </div>
+                    <ul class="space-y-1 text-[12px] text-nx-light">
+                        ${(v.perks || []).map(p => `<li class="flex items-start gap-2"><span class="text-nx-white">•</span><span>${p}</span></li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+        }
+
+        function openVipEditor(id) {
+            const v = state.vip.find(x => x.id === id);
+            if (!v) return;
+            openSheet(`${v.name} szerkesztése`, `
+                <form onsubmit="saveVip(event, '${v.id}')" class="space-y-3.5">
+                    <div class="space-y-1">
+                        <label class="text-[11px] text-nx-light ml-1">Csomag neve</label>
+                        <input id="vip-name" type="text" required value="${v.name}" class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[13px] text-nx-white focus:outline-none focus:border-nx-white">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[11px] text-nx-light ml-1">Havi ár (Ft)</label>
+                        <input id="vip-price" type="number" required min="0" value="${v.price}" class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[13px] text-nx-white focus:outline-none focus:border-nx-white">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[11px] text-nx-light ml-1">Előnyök (soronként 1 db)</label>
+                        <textarea id="vip-perks" rows="6" class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[12.5px] text-nx-white focus:outline-none focus:border-nx-white">${(v.perks || []).join('\n')}</textarea>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-nx-white text-nx-black text-[13px] font-bold pressable">Mentés</button>
+                </form>
+            `);
+        }
+
+        function saveVip(e, id) {
+            e.preventDefault();
+            const idx = state.vip.findIndex(x => x.id === id);
+            if (idx === -1) return;
+            state.vip[idx] = {
+                ...state.vip[idx],
+                name: document.getElementById('vip-name').value.trim(),
+                price: Number(document.getElementById('vip-price').value),
+                perks: document.getElementById('vip-perks').value.split('\n').map(l => l.trim()).filter(Boolean)
+            };
+            writeJSON(KEYS.VIP, state.vip);
+            renderVip();
+            closeSheet();
+            showToast('VIP csomag frissítve');
+        }
+
+        // ==============================================
+        // KÖZLEMÉNYEK, PUSH, WEBHOOK
+        // ==============================================
+        function renderAnnouncements() {
+            const list = document.getElementById('announcements-list');
+            if (state.announcements.length === 0) {
+                list.innerHTML = `<div class="rounded-2xl bg-nx-card border border-nx-surface p-4 text-center text-[12px] text-nx-light">Nincs aktív közlemény.</div>`;
+                return;
+            }
+
+            list.innerHTML = state.announcements.map(a => `
+                <div class="rounded-2xl bg-nx-card border border-nx-surface p-3.5 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="text-[13.5px] font-bold text-nx-white">${a.title}</div>
+                        <button onclick="openAnnouncementEditor('${a.id}')" class="text-[11px] font-semibold text-nx-offwhite underline underline-offset-2 shrink-0 pressable">Szerkeszt</button>
+                    </div>
+                    <p class="text-[12px] text-nx-light leading-relaxed">${a.body}</p>
+                    <div class="text-[10px] text-nx-muted">${a.date || ''}</div>
+                </div>
+            `).join('');
+        }
+
+        function openAnnouncementEditor(id) {
+            const a = id ? state.announcements.find(x => x.id === id) : { id: '', title: '', body: '' };
+            openSheet(id ? 'Közlemény szerkesztése' : 'Új közlemény', `
+                <form onsubmit="saveAnnouncement(event, '${id || ''}')" class="space-y-3.5">
+                    <div class="space-y-1">
+                        <label class="text-[11px] text-nx-light ml-1">Cím</label>
+                        <input id="ann-title" type="text" required value="${a.title}" class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[13px] text-nx-white focus:outline-none focus:border-nx-white">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[11px] text-nx-light ml-1">Szöveg</label>
+                        <textarea id="ann-body" rows="4" required class="w-full px-3.5 py-2.5 rounded-xl bg-nx-elevated border border-nx-surface text-[13px] text-nx-white focus:outline-none focus:border-nx-white">${a.body}</textarea>
+                    </div>
+                    <div class="flex gap-2">
+                        ${id ? `<button type="button" onclick="deleteAnnouncement('${id}')" class="px-4 py-3 rounded-xl bg-nx-elevated border border-nx-surface text-[12px] font-semibold text-nx-offwhite pressable">Törlés</button>` : ''}
+                        <button type="submit" class="flex-1 py-3 rounded-xl bg-nx-white text-nx-black text-[13px] font-bold pressable">Közzététel</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveAnnouncement(e, id) {
+            e.preventDefault();
+            const now = new Date();
+            const payload = {
+                id: id || 'a_' + Date.now(),
+                title: document.getElementById('ann-title').value.trim(),
+                body: document.getElementById('ann-body').value.trim(),
+                date: `${now.getFullYear()}. ${String(now.getMonth()+1).padStart(2,'0')}. ${String(now.getDate()).padStart(2,'0')}.`
+            };
+            if (id) {
+                const idx = state.announcements.findIndex(x => x.id === id);
+                if (idx !== -1) state.announcements[idx] = payload;
+            } else {
+                state.announcements.unshift(payload);
+            }
+            writeJSON(KEYS.ANNOUNCEMENTS, state.announcements);
+            renderAnnouncements();
+            closeSheet();
+            showToast('Közlemény közzétéve');
+        }
+
+        function deleteAnnouncement(id) {
+            state.announcements = state.announcements.filter(x => x.id !== id);
+            writeJSON(KEYS.ANNOUNCEMENTS, state.announcements);
+            renderAnnouncements();
+            closeSheet();
+            showToast('Közlemény törölve');
+        }
+
+        function saveWebhook() {
+            const url = document.getElementById('webhook-input').value.trim();
+            localStorage.setItem(KEYS.WEBHOOK, url);
+            showToast(url ? 'Webhook URL mentve' : 'Webhook törölve');
+        }
+
+        function enablePushNotifications() {
+            if (!('Notification' in window)) {
+                showToast('A böngésző nem támogatja a Push értesítést');
+                return;
+            }
+            Notification.requestPermission().then(perm => {
+                if (perm === 'granted') {
+                    showToast('Push értesítések engedélyezve');
+                } else {
+                    showToast('Push engedély elutasítva');
+                }
+            });
+        }
+
+        function sendTestPush(msg = 'Új rendelés érkezett a Nexora Adminba!') {
+            showToast(msg);
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification('Nexora Admin', { body: msg });
+                } catch (e) {}
+            }
+        }
+
+        // ==============================================
+        // BOTTOM SHEET
+        // ==============================================
+        function openSheet(title, html) {
+            document.getElementById('sheet-title').textContent = title;
+            document.getElementById('sheet-body').innerHTML = html;
+            document.getElementById('sheet-container').classList.remove('hidden');
+        }
+
+        function closeSheet() {
+            document.getElementById('sheet-container').classList.add('hidden');
+        }
+
+        // ==============================================
+        // INDÍTÁS
+        // ==============================================
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = readJSON(KEYS.SESSION, null);
+            if (saved && saved.email) {
+                state.admin = saved;
+                enterAdminApp();
+            }
+        });
+    </script>
+</body>
+</html>
