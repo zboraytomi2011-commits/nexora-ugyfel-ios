@@ -22,7 +22,7 @@ workflows:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_IDENTITY="" \
             build
       - name: Package unsigned .ipa
         script: |
@@ -33,3 +33,73 @@ workflows:
           zip -qry Nexora-Ugyfel-unsigned.ipa Payload
     artifacts:
       - Ugyfel/dist-ipa/Nexora-Ugyfel-unsigned.ipa
+
+  build-admin-unsigned:
+    name: Build Nexora Admin IPA (Unsigned)
+    instance_type: mac_mini_m2
+    environment:
+      node: 24
+      xcode: latest
+    scripts:
+      - name: Prepare Admin web assets & sync Capacitor
+        script: |
+          cd Admin
+          mkdir -p www
+          if [ -f index.html ]; then cp -f index.html www/index.html; fi
+          npm install
+          npx cap sync ios
+          cp -f www/index.html ios/App/App/public/index.html 2>/dev/null || true
+      - name: Isolate Admin bundle ID and app name
+        script: |
+          cd Admin
+          python3 - <<'EOF'
+          from pathlib import Path
+          import re
+
+          pbxproj = Path("ios/App/App.xcodeproj/project.pbxproj")
+          if pbxproj.exists():
+              text = pbxproj.read_text(encoding="utf-8")
+              text = re.sub(r"PRODUCT_BUNDLE_IDENTIFIER\s*=\s*[^;]+;", "PRODUCT_BUNDLE_IDENTIFIER = com.nexora.admin;", text)
+              text = re.sub(r"INFOPLIST_KEY_CFBundleDisplayName\s*=\s*[^;]+;", "INFOPLIST_KEY_CFBundleDisplayName = \"Nexora Admin\";", text)
+              pbxproj.write_text(text, encoding="utf-8")
+
+          plist = Path("ios/App/App/Info.plist")
+          if plist.exists():
+              raw = plist.read_text(encoding="utf-8")
+              if "<key>CFBundleDisplayName</key>" in raw:
+                  raw = re.sub(
+                      r"(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)",
+                      r"\1Nexora Admin\2",
+                      raw,
+                  )
+              plist.write_text(raw, encoding="utf-8")
+          EOF
+          grep -n "PRODUCT_BUNDLE_IDENTIFIER" Admin/ios/App/App.xcodeproj/project.pbxproj || true
+      - name: Build unsigned Admin .app
+        script: |
+          cd Admin
+          rm -rf build-admin dist-ipa
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build-admin \
+            PRODUCT_BUNDLE_IDENTIFIER=com.nexora.admin \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            build
+      - name: Package unsigned Admin .ipa
+        script: |
+          cd Admin
+          mkdir -p dist-ipa/Payload
+          APP_PATH=$(find build-admin/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          test -n "$APP_PATH"
+          cp -R "$APP_PATH" dist-ipa/Payload/NexoraAdmin.app
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.nexora.admin" dist-ipa/Payload/NexoraAdmin.app/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Nexora Admin" dist-ipa/Payload/NexoraAdmin.app/Info.plist || true
+          cd dist-ipa
+          zip -qry Nexora-Admin-unsigned.ipa Payload
+    artifacts:
+      - Admin/dist-ipa/Nexora-Admin-unsigned.ipa
