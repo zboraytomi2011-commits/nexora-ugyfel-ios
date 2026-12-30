@@ -3,7 +3,7 @@ workflows:
     name: Build Nexora Ugyfel IPA (Unsigned)
     instance_type: mac_mini_m2
     environment:
-      node: 20
+      node: 24
       xcode: latest
     scripts:
       - name: Install dependencies & sync Capacitor
